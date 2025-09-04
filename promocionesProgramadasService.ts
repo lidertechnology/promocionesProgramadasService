@@ -15,7 +15,8 @@ export interface Promocion {
   mensaje: string;
   enlace: string;
   imagenUrl?: string;
-  fechaProgramada: Timestamp;
+  fechaInicio: Timestamp; // Fecha de inicio de la promoción
+  fechaFin: Timestamp; // Fecha de finalización de la promoción
   enviada: boolean;
   creacionDate: Timestamp;
 }
@@ -28,11 +29,6 @@ export class PromocionesProgramadasService {
   private readonly readService = inject(ReadService);
   private readonly promocionesCollection = collection(this.writeService.firestore, 'promociones');
 
-  /**
-   * Crea una nueva promoción en la base de datos.
-   * @param promocion Los datos de la promoción a crear.
-   * @returns La promesa de la operación de escritura.
-   */
   public async crearPromocion(promocion: Promocion): Promise<void> {
     const promocionConFechas: Promocion = {
       ...promocion,
@@ -42,44 +38,16 @@ export class PromocionesProgramadasService {
     return this.writeService.create(this.promocionesCollection, promocionConFechas);
   }
 
-  /**
-   * Obtiene todas las promociones ordenadas por fecha de creación.
-   * @returns Un observable con la lista de promociones.
-   */
-  public getTodasLasPromociones() {
-    const q = query(this.promocionesCollection, orderBy('creacionDate', 'desc'));
-    return this.readService.read(q);
-  }
-
-  /**
-   * Marca una promoción como enviada.
-   * @param id El ID de la promoción.
-   */
-  public async marcarComoEnviada(id: string): Promise<void> {
-    const promocionRef = this.writeService.doc(this.promocionesCollection, id);
-    return this.writeService.update(promocionRef, { enviada: true });
-  }
-
-  /**
-   * Obtiene las promociones que deben ser enviadas.
-   * Este método es ideal para ser usado por una Cloud Function.
-   */
-  public getPromocionesPendientes() {
+  // ... Otros métodos del servicio
+  /*** Obtiene las promociones que están activas dentro del rango de fechas actual.  * Este método es ideal para ser usado por una Cloud Function.  */
+  public getPromocionesActivas() {
     const now = Timestamp.now();
     const q = query(
       this.promocionesCollection,
       where('enviada', '==', false),
-      where('fechaProgramada', '<=', now)
+      where('fechaInicio', '<=', now),
+      where('fechaFin', '>=', now)
     );
     return this.readService.read(q);
-  }
-
-  /**
-   * Elimina una promoción por su ID.
-   * @param id El ID de la promoción.
-   */
-  public async eliminarPromocion(id: string): Promise<void> {
-    const promocionRef = this.writeService.doc(this.promocionesCollection, id);
-    return this.writeService.delete(promocionRef);
   }
 }
